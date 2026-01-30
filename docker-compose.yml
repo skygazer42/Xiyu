@@ -8,14 +8,17 @@ services:
     image: tingwu-speech-service:latest
     container_name: tingwu-service
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:8000"
     volumes:
       - ./data:/app/data
-      - ./configs:/app/configs
       - model-cache:/root/.cache/modelscope
+      - huggingface-cache:/root/.cache/huggingface
     environment:
-      - DEVICE=cuda
-      - NGPU=1
+      - DEVICE=${DEVICE:-cuda}
+      - NGPU=${NGPU:-1}
+      - NCPU=${NCPU:-4}
+      - DEBUG=${DEBUG:-false}
+      - HOTWORDS_THRESHOLD=${HOTWORDS_THRESHOLD:-0.85}
     deploy:
       resources:
         reservations:
@@ -24,11 +27,12 @@ services:
               count: 1
               capabilities: [gpu]
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
 
 volumes:
   model-cache:
+  huggingface-cache:

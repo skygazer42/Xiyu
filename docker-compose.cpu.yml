@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  tingwu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tingwu-speech-service:cpu
+    container_name: tingwu-service-cpu
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+      - model-cache:/root/.cache/modelscope
+      - huggingface-cache:/root/.cache/huggingface
+    environment:
+      - DEVICE=cpu
+      - NGPU=0
+      - NCPU=${NCPU:-8}
+      - DEBUG=${DEBUG:-false}
+      - HOTWORDS_THRESHOLD=${HOTWORDS_THRESHOLD:-0.85}
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+
+volumes:
+  model-cache:
+  huggingface-cache:
