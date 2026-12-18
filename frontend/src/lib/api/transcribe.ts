@@ -86,6 +86,14 @@ export async function transcribeAudio(
   const formData = new FormData()
   formData.append('file', file)
 
+  if (import.meta.env.VITE_CPU_LITE === 'true') {
+    const response = await apiClient.post<TranscribeResponse>('/api/v1/transcribe', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }, signal,
+      onUploadProgress: onUploadProgress ? event => onUploadProgress(Math.round(event.loaded * 100 / (event.total || file.size))) : undefined,
+    })
+    return response.data
+  }
+
   if (transcribeOptions.with_speaker !== undefined) {
     formData.append('with_speaker', String(transcribeOptions.with_speaker))
   }

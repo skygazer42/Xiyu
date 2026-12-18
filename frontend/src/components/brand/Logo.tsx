@@ -30,7 +30,7 @@ function Logo({
   return (
     <div className={cn("flex items-center", className)} {...props}>
       <img
-        src={iconOnly ? "/logo-mark.png" : "/logo.png"}
+        src={`${import.meta.env.BASE_URL}${iconOnly ? 'logo-mark.png' : 'logo.png'}`}
         alt="Xiyu Logo"
         width={iconOnly ? mark : logoWidth}
         height={iconOnly ? mark : logoHeight}
@@ -51,7 +51,7 @@ function LogoIcon({
 }: React.ImgHTMLAttributes<HTMLImageElement> & { size?: number }) {
   return (
     <img
-      src="/logo-mark.png"
+      src={`${import.meta.env.BASE_URL}logo-mark.png`}
       alt="Xiyu"
       width={size}
       height={size}

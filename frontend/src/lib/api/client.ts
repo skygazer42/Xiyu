@@ -11,7 +11,7 @@ let currentApiBaseUrl = DEFAULT_API_BASE_URL
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: currentApiBaseUrl,
-  timeout: 120000, // 2 分钟超时（转写可能需要较长时间）
+  timeout: import.meta.env.VITE_CPU_LITE === 'true' ? 600000 : 120000,
   headers: {
     'Content-Type': 'application/json',
   },

@@ -9,7 +9,7 @@ import time
 import wave
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from src.models.backends.whisper import WhisperBackend
 
 MAX_UPLOAD = 25 * 1024 * 1024
@@ -61,6 +61,9 @@ def create_app(backend=None):
                                        cpu_threads=2, num_workers=1, beam_size=1, best_of=1,
                                        download_root="/models", language="zh")
     busy = asyncio.Lock()
+    launched = time.monotonic()
+    metrics = {"total_requests": 0, "successful_requests": 0, "failed_requests": 0,
+               "total_audio_seconds": 0.0, "processing_seconds": 0.0}
 
     @asynccontextmanager
     async def lifespan(app):
@@ -81,11 +84,27 @@ def create_app(backend=None):
                              "device": "cpu", "compute_type": "int8", "busy": busy.locked()},
                             status_code=200 if ready else 503)
 
-    @app.get("/")
-    async def index():
-        return FileResponse(Path(__file__).parent / "lite.html", headers={"Cache-Control": "no-cache"})
+    @app.get("/api/v1/backend")
+    async def backend_info():
+        return {"backend": "whisper", "info": {"name": "Whisper base · CPU INT8", "device": "cpu",
+                "model": "base", "cpu_threads": 2, "profile": "cpu-lite"},
+                "capabilities": {"supports_speaker": False, "supports_streaming": False,
+                    "supports_hotwords": False, "supports_speaker_fallback": False,
+                    "supports_speaker_external": False, "speaker_strategy": "error"},
+                "speaker_unsupported_behavior": "error"}
+
+    @app.get("/metrics")
+    async def service_metrics():
+        return {**metrics, "uptime_seconds": time.monotonic() - launched,
+                "avg_rtf": metrics["processing_seconds"] / max(metrics["total_audio_seconds"], 0.001),
+                "llm_cache_stats": {}}
+
+    @app.get("/metrics/prometheus", response_class=PlainTextResponse)
+    async def prometheus():
+        return '\n'.join(f'xiyu_{name} {value}' for name, value in metrics.items()) + '\n'
 
     @app.post("/api/transcribe")
+    @app.post("/api/v1/transcribe")
     async def transcribe(request: Request):
         if not getattr(app.state, "ready", False):
             raise HTTPException(503, "模型正在加载，请稍后重试。")
@@ -93,6 +112,7 @@ def create_app(backend=None):
             raise HTTPException(429, "正在处理另一段音频，请稍后重试。")
         async with busy:
             started = time.monotonic()
+            metrics["total_requests"] += 1
             async with request.form(max_files=1, max_fields=0) as form:
                 if list(form.keys()) != ["file"] or not hasattr(form["file"], "read"):
                     raise HTTPException(422, "请选择一个音频文件。")
@@ -111,20 +131,42 @@ def create_app(backend=None):
                     def work():
                         pcm = decode_audio(source, target)
                         result = backend.transcribe(pcm)
-                        return {"text": result["text"], "segments": result.get("sentence_info", []),
+                        return {"code": 0, "text": result["text"],
+                                "sentences": result.get("sentence_info", []),
+                                "segments": result.get("sentence_info", []),
                                 "duration": len(pcm) / 32000,
                                 "elapsed": round(time.monotonic() - started, 2)}
                     task = asyncio.create_task(asyncio.to_thread(work))
                     try:
-                        return await asyncio.shield(task)
+                        response = await asyncio.shield(task)
+                        metrics["successful_requests"] += 1
+                        metrics["total_audio_seconds"] += response["duration"]
+                        metrics["processing_seconds"] += response["elapsed"]
+                        return response
                     except asyncio.CancelledError:
                         await task
                         raise
                     except HTTPException:
+                        metrics["failed_requests"] += 1
                         raise
                     except Exception:
+                        metrics["failed_requests"] += 1
                         logger.exception("CPU transcription failed")
                         raise HTTPException(500, "转写失败，请稍后重试。") from None
+
+    @app.get("/{path:path}")
+    async def frontend(path: str):
+        root = Path(__file__).parent.parent / "frontend" / "dist"
+        target = (root / path).resolve()
+        if not target.is_relative_to(root.resolve()):
+            raise HTTPException(404)
+        if path.startswith(("api/", "assets/")) and not target.is_file():
+            raise HTTPException(404)
+        if not target.is_file():
+            target = root / "index.html"
+        if not target.is_file():
+            raise HTTPException(503, "前端尚未构建。")
+        return FileResponse(target, headers={"Cache-Control": "no-cache"})
 
     return app
 

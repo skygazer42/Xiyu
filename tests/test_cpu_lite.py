@@ -38,7 +38,7 @@ class LiteTests(unittest.TestCase):
         app = lite.create_app(Backend())
         with TestClient(app) as client:
             self.assertEqual(client.get("/health").json()["device"], "cpu")
-            self.assertIn("Xiyu", client.get("/").text)
+            self.assertEqual(client.get("/api/v1/backend").json()["backend"], "whisper")
         self.assertFalse(app.state.ready)
 
     def test_invalid_and_additional_options(self):
@@ -48,6 +48,9 @@ class LiteTests(unittest.TestCase):
             response = client.post("/api/transcribe", files={"file": ("x.wav", wav(1))})
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()["text"], "测试文字")
+            response = client.post("/api/v1/transcribe", files={"file": ("x.wav", wav(1))})
+            self.assertEqual(response.json()["code"], 0)
+            self.assertEqual(response.json()["sentences"], [])
 
     def test_duration_and_size_limits(self):
         with TestClient(lite.create_app(Backend())) as client:

@@ -37,6 +37,7 @@ function MobileNav({ className }: { className?: string }) {
           return (
             <button
               key={item.path}
+              disabled={import.meta.env.VITE_CPU_LITE === 'true' && !['/', '/monitor'].includes(item.path)}
               onClick={() => navigate(item.path)}
               className={cn(
                 "flex flex-col items-center gap-0.5 px-3 py-2 rounded-lg transition-colors min-w-[56px]",

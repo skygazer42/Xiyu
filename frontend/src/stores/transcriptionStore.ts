@@ -56,8 +56,8 @@ interface TranscriptionState {
 }
 
 const defaultOptions: TranscribeOptions = {
-  with_speaker: true,
-  apply_hotword: true,
+  with_speaker: import.meta.env.VITE_CPU_LITE !== 'true',
+  apply_hotword: import.meta.env.VITE_CPU_LITE !== 'true',
   apply_llm: false,
   llm_role: 'policy_polish_balanced',
   speaker_label_style: 'zh',

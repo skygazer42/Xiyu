@@ -28,7 +28,7 @@ export const useAppStore = create<AppState>()(
       setTheme: (theme) => set({ theme }),
 
       // 侧边栏
-      sidebarOpen: true,
+      sidebarOpen: false,
       sidebarCollapsed: false,
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
