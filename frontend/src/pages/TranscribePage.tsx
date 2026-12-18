@@ -99,6 +99,7 @@ function buildMergedAsrOptionsText(
 }
 
 export default function TranscribePage() {
+  const cpuLite = import.meta.env.VITE_CPU_LITE === 'true'
   const {
     files,
     options,
@@ -1006,10 +1007,10 @@ export default function TranscribePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">音频转写</h1>
-        <p className="text-muted-foreground">上传音频文件进行语音识别和转写</p>
+        <p className="text-muted-foreground">{cpuLite ? '上传音频文件进行语音识别和转写 · CPU 轻量模式 · 最长 5 分钟 / 25 MB' : '上传音频文件进行语音识别和转写'}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         {/* 输入区域 - 文件上传 / URL 输入 */}
         <Card>
           <CardHeader className="pb-3">
@@ -1019,7 +1020,7 @@ export default function TranscribePage() {
                   <FileAudio className="h-4 w-4 mr-1" />
                   文件上传
                 </TabsTrigger>
-                <TabsTrigger value="url">
+                <TabsTrigger value="url" disabled={cpuLite}>
                   <Link className="h-4 w-4 mr-1" />
                   URL转写
                 </TabsTrigger>
@@ -1029,8 +1030,8 @@ export default function TranscribePage() {
           <CardContent className="space-y-4">
             {inputMode === 'file' ? (
               <>
-                <FileDropzone />
-                <div className="flex gap-2">
+                <FileDropzone multiple={!cpuLite} />
+                <div className="flex flex-wrap gap-2">
                   <Button
                     className="flex-1"
                     onClick={handleTranscribe}
@@ -1051,7 +1052,7 @@ export default function TranscribePage() {
 	                  <Button
 	                    variant="secondary"
 	                    onClick={handleTranscribeAllModels}
-	                    disabled={files.length !== 1 || isTranscribing}
+	                    disabled={cpuLite || files.length !== 1 || isTranscribing}
 	                    title="同时跑全部模型（可选 LLM 融合润色，耗时更长）"
 	                  >
 	                    {ensembleButtonLabel}
@@ -1065,7 +1066,7 @@ export default function TranscribePage() {
 	                      }
 	                      setEnsembleOptions({ apply_llm: true, llm_role: value as typeof ensembleOptions.llm_role })
 	                    }}
-	                    disabled={isTranscribing}
+	                    disabled={cpuLite || isTranscribing}
 	                  >
 	                    <SelectTrigger size="sm" className="min-w-[9.5rem]" title="全量优化：LLM 融合润色程度">
 	                      <SelectValue placeholder="融合程度" />
@@ -1080,7 +1081,7 @@ export default function TranscribePage() {
                   <Button
                     variant="outline"
                     onClick={handleDownloadEnhancedAudio}
-                    disabled={files.length !== 1 || isTranscribing || isEnhancing || !preprocess.clearvoice_denoise_enable}
+                    disabled={cpuLite || files.length !== 1 || isTranscribing || isEnhancing || !preprocess.clearvoice_denoise_enable}
                     title="使用当前预处理配置（如 ClearVoice）生成增强后的 WAV 并下载"
                   >
                     {isEnhancing ? (
@@ -1117,7 +1118,7 @@ export default function TranscribePage() {
                         </div>
                         <Progress value={uploadProgress} />
                         <p className="text-xs text-muted-foreground">
-                          上传完成后会进入推理阶段；全量优化可能需要几分钟。
+                          {cpuLite ? '上传完成后使用 CPU 模型转写，请稍候。' : '上传完成后会进入推理阶段；全量优化可能需要几分钟。'}
                         </p>
                       </div>
                     ) : (
@@ -1126,8 +1127,8 @@ export default function TranscribePage() {
                         <div className="flex-1">
                           <p className="text-sm font-medium">处理中...</p>
 	                          <p className="text-xs text-muted-foreground">
-	                            全量优化会并发调用多个模型
-	                            {ensembleOptions.apply_llm ? ' + LLM 融合润色' : '（不使用 LLM）'}
+	                            {cpuLite ? 'CPU 模型正在转写' : '全量优化会并发调用多个模型'}
+	                            {!cpuLite && (ensembleOptions.apply_llm ? ' + LLM 融合润色' : '（不使用 LLM）')}
 	                            （已用时 {formatElapsed(elapsedMs)}）
 	                          </p>
 	                        </div>
@@ -1142,13 +1143,13 @@ export default function TranscribePage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium">长音频队列</p>
                       <p className="text-xs text-muted-foreground truncate">
-                        3-4 小时会议建议使用队列：上传后立即返回 task_id，后台处理，完成后可查看/下载。
+                        {cpuLite ? '轻量模式支持 5 分钟内音频，长音频队列未启用。' : '3-4 小时会议建议使用队列：上传后立即返回 task_id，后台处理，完成后可查看/下载。'}
                       </p>
                     </div>
                     <Button
                       variant="outline"
                       onClick={handleSubmitFileTasks}
-                      disabled={files.length === 0 || isSubmittingFile || isTranscribing}
+                      disabled={cpuLite || files.length === 0 || isSubmittingFile || isTranscribing}
                       title="适合超长音频：提交后在下方任务队列查看进度与结果"
                     >
                       {isSubmittingFile ? (

@@ -24,10 +24,17 @@ export function FileDropzone({
   disabled = false,
   uploadProgress,
 }: FileDropzoneProps) {
-  const { files, addFiles, removeFile, isTranscribing } = useTranscriptionStore()
+  const { files, addFiles, setFiles, removeFile, isTranscribing } = useTranscriptionStore()
+  const cpuLite = import.meta.env.VITE_CPU_LITE === 'true'
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
+      if (!acceptedFiles.length) return
+      if (cpuLite) {
+        setFiles([acceptedFiles[0]])
+        onFilesSelected?.([acceptedFiles[0]])
+        return
+      }
       if (multiple) {
         addFiles(acceptedFiles)
       } else {
@@ -35,13 +42,14 @@ export function FileDropzone({
       }
       onFilesSelected?.(acceptedFiles)
     },
-    [addFiles, multiple, onFilesSelected]
+    [addFiles, setFiles, cpuLite, multiple, onFilesSelected]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: ACCEPTED_TYPES,
-    multiple,
+    multiple: cpuLite ? false : multiple,
+    maxSize: cpuLite ? 25 * 1024 * 1024 : undefined,
     disabled: disabled || isTranscribing,
   })
 
@@ -75,7 +83,7 @@ export function FileDropzone({
             <>
               <p className="font-medium">拖拽文件到此处或点击上传</p>
               <p className="text-sm text-muted-foreground mt-1">
-                支持 WAV, MP3, M4A, FLAC, OGG, MP4 等格式
+                {cpuLite ? '支持 WAV、MP3、M4A、FLAC、OGG · 单文件 25 MB / 5 分钟' : '支持 WAV, MP3, M4A, FLAC, OGG, MP4 等格式'}
               </p>
             </>
           )}

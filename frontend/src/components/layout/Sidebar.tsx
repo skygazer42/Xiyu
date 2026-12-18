@@ -35,10 +35,12 @@ interface NavItemProps {
 function NavItem({ path, label, icon: Icon, collapsed }: NavItemProps) {
   const location = useLocation()
   const isActive = location.pathname === path
+  const disabled = import.meta.env.VITE_CPU_LITE === 'true' && !['/', '/monitor'].includes(path)
 
   return (
-    <Link to={path}>
+    <Link to={path} onClick={event => { if (disabled) event.preventDefault() }} aria-disabled={disabled} tabIndex={disabled ? -1 : undefined} title={disabled ? 'CPU 轻量模式未启用此功能' : undefined}>
       <Button
+        disabled={disabled}
         variant={isActive ? 'secondary' : 'ghost'}
         className={cn(
           'w-full justify-start gap-3',

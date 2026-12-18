@@ -1,0 +1,25 @@
+name: xiyu
+services:
+  cpu:
+    image: xiyu:cpu-base-arm64
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    restart: unless-stopped
+    ports: ["127.0.0.1:8014:8000"]
+    volumes: ["models:/models"]
+    read_only: true
+    tmpfs: ["/tmp:size=96m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 1536m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      retries: 3
+volumes:
+  models:

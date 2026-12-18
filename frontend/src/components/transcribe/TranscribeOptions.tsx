@@ -30,6 +30,7 @@ const ROUTER_TARGETS: Array<{ label: string; value: string }> = [
 ]
 
 export function TranscribeOptions() {
+  const cpuLite = import.meta.env.VITE_CPU_LITE === 'true'
   const {
     options,
     setOptions,
@@ -148,6 +149,8 @@ export function TranscribeOptions() {
         <CardDescription>配置转写参数</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        {cpuLite && <p className="text-sm text-muted-foreground">当前使用 Whisper base · CPU INT8。保留原有转写界面，高级模型功能暂未启用。</p>}
+        <fieldset disabled={cpuLite} inert={cpuLite} className={cn('space-y-6 border-0 p-0 m-0 min-w-0', cpuLite && 'opacity-50')}>
         {/* 后端选择 */}
         <div className="space-y-3">
           <div className="flex items-center gap-3">
@@ -715,6 +718,7 @@ export function TranscribeOptions() {
             </div>
           </CollapsibleContent>
         </Collapsible>
+        </fieldset>
       </CardContent>
     </Card>
   )
